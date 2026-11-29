@@ -39,14 +39,25 @@ app.get("/api/licitacion/:id", async (req: Request, res: Response) => {
 
    const id = req.params["id"].toString();
 
-   const resultado = await collection.findOne({_id: new ObjectId(id)})
+   const resultado = await collection.findOne({_id: new ObjectId(id)});
+
    let adj = null;
+   let listaAdj = null;
+   let listaContratosAdj = null;
 
    if (resultado) {
       adj = await database.collection('adjudicatarios').findOne({identifier: resultado["identifier"]})
+      if (adj) {
+         listaAdj = await database.collection('adjudicatarios').find({isSupplierFor: adj["isSupplierFor"], identifier: {$ne: resultado["identifier"]}}).toArray();
+         listaContratosAdj = await collection.find({identifier: {$in: listaAdj.map(item => item["identifier"])}}).sort({valueAmount: -1}).limit(10).toArray();
+      }
    }
 
-   res.send([resultado, adj]);
+   const data = [resultado, adj, listaContratosAdj];
+
+   console.log(data);
+
+   res.send(data);
 });
 
 app.get('/api/cuenta-licitaciones', async (req: Request, res: Response) => {
@@ -59,7 +70,7 @@ app.get('/api/cuenta-licitaciones', async (req: Request, res: Response) => {
     category: category?.toString() || '',
     search: search || '',
     minAmount: minAmount ? Number(minAmount) : 0,
-    maxAmount: maxAmount ? Number(maxAmount) : 1000000,
+    maxAmount: maxAmount ? Number(maxAmount) : null,
     minDate: minDate ? new Date(minDate.toString()) : null,
     maxDate: maxDate ? new Date(maxDate.toString()) : null
   };
@@ -146,7 +157,7 @@ app.get('/api/', async (req: Request, res: Response) => {
     category: category?.toString() || '',
     search: search || '',
     minAmount: minAmount ? Number(minAmount) : 0,
-    maxAmount: maxAmount ? Number(maxAmount) : 1000000,
+    maxAmount: maxAmount ? Number(maxAmount) : null,
     minDate: minDate ? new Date(minDate.toString()) : null,
     maxDate: maxDate ? new Date(maxDate.toString()) : null
   };
